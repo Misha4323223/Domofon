@@ -47,7 +47,8 @@ export class MemStorage implements IStorage {
     const id = randomUUID();
     const now = new Date();
     const ticket: Ticket = { 
-      ...insertTicket, 
+      ...insertTicket,
+      phone: insertTicket.phone || null,
       id, 
       status: "new",
       createdAt: now,

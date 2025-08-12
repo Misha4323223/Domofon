@@ -1,7 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Phone, Mail, MapPin, Wrench, Cog, Headset, Award, Users, Clock, Shield, CheckCircle } from "lucide-react";
-import { ChatWidget } from "@/components/chat-widget";
+import { ChatWidget } from "../components/chat-widget";
 
 export default function Home() {
   const scrollToSection = (sectionId: string) => {
