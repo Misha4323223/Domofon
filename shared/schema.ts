@@ -12,11 +12,13 @@ export const users = pgTable("users", {
 export const tickets = pgTable("tickets", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
-  email: text("email").notNull(),
-  phone: text("phone"),
-  subject: text("subject").notNull(),
-  message: text("message").notNull(),
+  phone: text("phone").notNull(),
+  city: text("city").notNull(),
+  address: text("address").notNull(),
+  apartment: text("apartment").notNull(),
+  message: text("message"),
   status: text("status").notNull().default("new"),
+  source: text("source").notNull().default("form"), // 'form' или 'chat'
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -36,10 +38,12 @@ export const insertUserSchema = createInsertSchema(users).pick({
 
 export const insertTicketSchema = createInsertSchema(tickets).pick({
   name: true,
-  email: true,
   phone: true,
-  subject: true,
+  city: true,
+  address: true,
+  apartment: true,
   message: true,
+  source: true,
 });
 
 export const insertChatMessageSchema = createInsertSchema(chatMessages).pick({

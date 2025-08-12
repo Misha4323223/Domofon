@@ -100,30 +100,38 @@ async function getSmartChatResponse(message: string, chatHistory: any[], session
     
     // Простое извлечение данных из сообщений
     const phoneMatch = allMessages.match(/(?:\+7|8)[\s-]?\(?\d{3}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}/);
-    const emailMatch = allMessages.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
     const nameMatch = allMessages.match(/(?:меня зовут|имя|называть)\s+([а-яё]+)/i);
+    const cityMatch = allMessages.match(/(?:город|в|из)\s+([а-яё\s-]+)/i);
+    const addressMatch = allMessages.match(/(?:адрес|улица|ул\.)\s+([а-яё0-9\s\.,№-]+)/i);
+    const apartmentMatch = allMessages.match(/(?:квартира|кв\.)\s*(\d+)/i);
     
     let name = "Клиент из чата";
     let phone = "";
-    let email = "";
+    let city = "Москва";
+    let address = "Не указан";  
+    let apartment = "Не указана";
     
     if (nameMatch) name = nameMatch[1];
     if (phoneMatch) phone = phoneMatch[0];
-    if (emailMatch) email = emailMatch[0];
+    if (cityMatch) city = cityMatch[1].trim();
+    if (addressMatch) address = addressMatch[1].trim();
+    if (apartmentMatch) apartment = apartmentMatch[1];
     
     // Если есть минимальная контактная информация, создаем заявку
-    if (phone || email) {
+    if (phone) {
       try {
         const ticket = await storage.createTicket({
           name: name,
-          email: email || "не указан",
-          phone: phone || null,
-          subject: "Заявка из чата",
-          message: `Заявка создана через AI-чат (сессия: ${sessionId})\n\nСообщения клиента:\n${allMessages}`
+          phone: phone,
+          city: city,
+          address: address,
+          apartment: apartment,
+          message: `Заявка создана через AI-чат (сессия: ${sessionId})\n\nСообщения клиента:\n${allMessages}`,
+          source: 'chat'
         });
         
         return {
-          message: `Отлично! Я создал заявку №${ticket.id.substring(0, 8)} с вашими данными:\n• Имя: ${name}\n• Телефон: ${phone || 'не указан'}\n• Email: ${email || 'не указан'}\n\nНаш специалист свяжется с вами в ближайшее время. Спасибо за обращение!`,
+          message: `Отлично! Я создал заявку №${ticket.id.substring(0, 8)} с вашими данными:\n• Имя: ${name}\n• Телефон: ${phone}\n• Город: ${city}\n• Адрес: ${address}\n• Квартира: ${apartment}\n\nНаш специалист свяжется с вами в ближайшее время. Спасибо за обращение!`,
           ticketCreated: true
         };
       } catch (error) {
@@ -132,7 +140,7 @@ async function getSmartChatResponse(message: string, chatHistory: any[], session
     } else {
       // Просим предоставить контактные данные
       return {
-        message: `Конечно! Я помогу вам оставить заявку на наши услуги. Для этого мне нужны ваши контактные данные:\n\n• Ваше имя\n• Номер телефона\n• Email (если есть)\n• Описание проблемы или услуги\n\nНапример: "Меня зовут Иван, телефон +7 (495) 123-45-67, нужно установить домофон"`
+        message: `Конечно! Я помогу вам оставить заявку на наши услуги. Для этого мне нужны ваши данные:\n\n• Ваше имя\n• Номер телефона\n• Город\n• Адрес\n• Номер квартиры\n• Описание проблемы\n\nНапример: "Меня зовут Иван, телефон +7 (495) 123-45-67, город Москва, улица Пушкина дом 10, квартира 15, нужно установить домофон"`
       };
     }
   }

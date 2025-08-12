@@ -3,15 +3,17 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Clock, User, Phone, Mail, MessageSquare, CheckCircle, AlertCircle } from "lucide-react";
+import { Clock, User, Phone, Mail, MessageSquare, CheckCircle, AlertCircle, MapPin } from "lucide-react";
 
 interface Ticket {
   id: string;
   name: string;
-  email: string;
-  phone: string | null;
-  subject: string;
-  message: string;
+  phone: string;
+  city: string;
+  address: string;
+  apartment: string;
+  message: string | null;
+  source: string;
   status: string;
   createdAt: string;
   updatedAt: string;
@@ -154,7 +156,7 @@ export default function AdminPage() {
                            ticket.status === "in_progress" ? "В работе" : "Выполнена"}
                         </Badge>
                       </div>
-                      <p className="text-sm text-slate-600 mb-2">{ticket.subject}</p>
+                      <p className="text-sm text-slate-600 mb-2">{ticket.phone} | {ticket.city}</p>
                       <div className="flex items-center justify-between text-xs text-slate-500">
                         <span>{formatDate(ticket.createdAt)}</span>
                         <span>#{ticket.id.substring(0, 8)}</span>
@@ -203,28 +205,45 @@ export default function AdminPage() {
                         <Phone className="w-4 h-4 mr-1" />
                         Телефон
                       </label>
-                      <p className="text-slate-900" data-testid="detail-phone">{selectedTicket.phone || "Не указан"}</p>
+                      <p className="text-slate-900" data-testid="detail-phone">{selectedTicket.phone}</p>
                     </div>
                     <div>
                       <label className="text-sm font-medium text-slate-600 flex items-center">
-                        <Mail className="w-4 h-4 mr-1" />
-                        Email
+                        <MapPin className="w-4 h-4 mr-1" />
+                        Город
                       </label>
-                      <p className="text-slate-900" data-testid="detail-email">{selectedTicket.email}</p>
+                      <p className="text-slate-900" data-testid="detail-city">{selectedTicket.city}</p>
                     </div>
                   </div>
 
                   <div>
-                    <label className="text-sm font-medium text-slate-600">Тема</label>
-                    <p className="text-slate-900" data-testid="detail-subject">{selectedTicket.subject}</p>
+                    <label className="text-sm font-medium text-slate-600">Адрес</label>
+                    <p className="text-slate-900" data-testid="detail-address">{selectedTicket.address}</p>
                   </div>
 
-                  <div>
-                    <label className="text-sm font-medium text-slate-600">Сообщение</label>
-                    <div className="mt-1 p-3 bg-slate-50 rounded-lg">
-                      <p className="text-slate-900 whitespace-pre-wrap" data-testid="detail-message">{selectedTicket.message}</p>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium text-slate-600">Квартира</label>
+                      <p className="text-slate-900" data-testid="detail-apartment">{selectedTicket.apartment}</p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-slate-600">Источник</label>
+                      <div>
+                        <Badge className={selectedTicket.source === 'form' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'}>
+                          {selectedTicket.source === 'form' ? 'Форма' : 'Чат'}
+                        </Badge>
+                      </div>
                     </div>
                   </div>
+
+                  {selectedTicket.message && (
+                    <div>
+                      <label className="text-sm font-medium text-slate-600">Сообщение</label>
+                      <div className="mt-1 p-3 bg-slate-50 rounded-lg">
+                        <p className="text-slate-900 whitespace-pre-wrap" data-testid="detail-message">{selectedTicket.message}</p>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-2 gap-4 text-xs text-slate-500">
                     <div>

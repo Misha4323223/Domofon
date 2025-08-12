@@ -2,6 +2,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Phone, Mail, MapPin, Wrench, Cog, Headset, Award, Users, Clock, Shield, CheckCircle } from "lucide-react";
 import { ChatWidget } from "../components/chat-widget";
+import { TicketForm } from "@/components/ticket-form";
 
 export default function Home() {
   const scrollToSection = (sectionId: string) => {
@@ -323,39 +324,82 @@ export default function Home() {
             </p>
           </div>
           
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <Card className="bg-slate-50 text-center">
-              <CardContent className="p-8">
-                <div className="w-16 h-16 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
-                  <Phone className="text-primary text-2xl" />
-                </div>
-                <h4 className="text-lg font-semibold text-slate-900 mb-2">Телефон</h4>
-                <p className="text-slate-600" data-testid="text-phone">+7 (495) 123-45-67</p>
-                <p className="text-sm text-slate-500 mt-2">Круглосуточно</p>
-              </CardContent>
-            </Card>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-16">
+            {/* Форма заявки */}
+            <div>
+              <TicketForm />
+            </div>
+            
+            {/* Контактная информация */}
+            <div className="space-y-8">
+              <Card className="bg-slate-50">
+                <CardContent className="p-8">
+                  <div className="flex items-center space-x-4 mb-4">
+                    <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
+                      <Phone className="text-primary text-xl" />
+                    </div>
+                    <div>
+                      <h4 className="text-lg font-semibold text-slate-900">Телефон</h4>
+                      <p className="text-slate-600" data-testid="text-phone">+7 (495) 123-45-67</p>
+                    </div>
+                  </div>
+                  <p className="text-sm text-slate-500">Круглосуточная поддержка</p>
+                </CardContent>
+              </Card>
 
-            <Card className="bg-slate-50 text-center">
-              <CardContent className="p-8">
-                <div className="w-16 h-16 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
-                  <Mail className="text-primary text-2xl" />
-                </div>
-                <h4 className="text-lg font-semibold text-slate-900 mb-2">Email</h4>
-                <p className="text-slate-600" data-testid="text-email">info@domofonservice.ru</p>
-                <p className="text-sm text-slate-500 mt-2">Ответим в течение часа</p>
-              </CardContent>
-            </Card>
+              <Card className="bg-slate-50">
+                <CardContent className="p-8">
+                  <div className="flex items-center space-x-4 mb-4">
+                    <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
+                      <Mail className="text-primary text-xl" />
+                    </div>
+                    <div>
+                      <h4 className="text-lg font-semibold text-slate-900">Email</h4>
+                      <p className="text-slate-600" data-testid="text-email">info@domofonservice.ru</p>
+                    </div>
+                  </div>
+                  <p className="text-sm text-slate-500">Ответим в течение часа</p>
+                </CardContent>
+              </Card>
 
-            <Card className="bg-slate-50 text-center">
-              <CardContent className="p-8">
-                <div className="w-16 h-16 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
-                  <MapPin className="text-primary text-2xl" />
-                </div>
-                <h4 className="text-lg font-semibold text-slate-900 mb-2">Адрес</h4>
-                <p className="text-slate-600" data-testid="text-address">г. Москва, ул. Примерная, д. 15</p>
-                <p className="text-sm text-slate-500 mt-2">Офис и склад</p>
-              </CardContent>
-            </Card>
+              <Card className="bg-slate-50">
+                <CardContent className="p-8">
+                  <div className="flex items-center space-x-4 mb-4">
+                    <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
+                      <MapPin className="text-primary text-xl" />
+                    </div>
+                    <div>
+                      <h4 className="text-lg font-semibold text-slate-900">Адрес</h4>
+                      <p className="text-slate-600" data-testid="text-address">г. Москва, ул. Примерная, д. 15</p>
+                    </div>
+                  </div>
+                  <p className="text-sm text-slate-500">Офис и склад</p>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-primary text-white">
+                <CardContent className="p-8">
+                  <h4 className="text-lg font-semibold mb-4">Время работы</h4>
+                  <div className="space-y-2 text-blue-100">
+                    <div className="flex justify-between">
+                      <span>Пн-Пт:</span>
+                      <span>9:00 - 18:00</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Сб:</span>
+                      <span>10:00 - 16:00</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Вс:</span>
+                      <span>Выходной</span>
+                    </div>
+                    <div className="border-t border-blue-300 pt-2 mt-4">
+                      <span className="font-medium text-white">Аварийные вызовы: 24/7</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         </div>
       </section>
