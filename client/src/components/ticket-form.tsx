@@ -20,9 +20,14 @@ import { apiRequest } from '@/lib/queryClient';
 import { insertTicketSchema } from '@shared/schema';
 import { MapPin, Phone, User, Home, Hash, MessageCircle } from 'lucide-react';
 
-const ticketFormSchema = insertTicketSchema.extend({
+const ticketFormSchema = z.object({
+  name: z.string().min(1, 'Имя обязательно'),
   phone: z.string().min(1, 'Номер телефона обязателен'),
+  city: z.string().min(1, 'Город обязателен'),
+  address: z.string().min(1, 'Адрес обязателен'),
+  apartment: z.string().min(1, 'Номер квартиры обязателен'),
   message: z.string().optional(),
+  source: z.literal('form'),
 });
 
 type TicketFormData = z.infer<typeof ticketFormSchema>;
@@ -46,9 +51,12 @@ export function TicketForm() {
   });
 
   const createTicketMutation = useMutation({
-    mutationFn: (data: TicketFormData) =>
-      apiRequest('/api/tickets', 'POST', data),
-    onSuccess: () => {
+    mutationFn: (data: TicketFormData) => {
+      console.log('Отправляю данные:', data);
+      return apiRequest('/api/tickets', 'POST', data);
+    },
+    onSuccess: (response) => {
+      console.log('Успешно создана заявка:', response);
       toast({
         title: 'Заявка отправлена',
         description: 'Мы свяжемся с вами в ближайшее время',
@@ -56,7 +64,8 @@ export function TicketForm() {
       form.reset();
       queryClient.invalidateQueries({ queryKey: ['/api/tickets'] });
     },
-    onError: () => {
+    onError: (error) => {
+      console.error('Ошибка создания заявки:', error);
       toast({
         title: 'Ошибка',
         description: 'Не удалось отправить заявку. Попробуйте еще раз.',
