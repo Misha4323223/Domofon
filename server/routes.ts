@@ -45,17 +45,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isUser: true
       });
 
-      // Get GigaChat API response
-      const gigaChatResponse = await getGigaChatResponse(message);
+      // Get chat history for context
+      const chatHistory = await storage.getChatMessages(sessionId);
+      
+      // Get AI response with ticket creation capability
+      const aiResponse = await getSmartChatResponse(message, chatHistory, sessionId);
       
       // Save AI response
       await storage.createChatMessage({
         sessionId,
-        message: gigaChatResponse,
+        message: aiResponse.message,
         isUser: false
       });
 
-      res.json({ response: gigaChatResponse });
+      res.json({ 
+        response: aiResponse.message,
+        ticketCreated: aiResponse.ticketCreated || false
+      });
     } catch (error) {
       console.error("Chat API error:", error);
       res.status(500).json({ message: "Failed to process chat message" });
@@ -74,6 +80,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   const httpServer = createServer(app);
   return httpServer;
+}
+
+async function getSmartChatResponse(message: string, chatHistory: any[], sessionId: string): Promise<{message: string, ticketCreated?: boolean}> {
+  // Проверяем, хочет ли клиент оставить заявку
+  const lowerMessage = message.toLowerCase();
+  
+  // Если клиент предоставляет контактные данные или просит оставить заявку
+  if (lowerMessage.includes("заявк") || 
+      lowerMessage.includes("заказ") || 
+      lowerMessage.includes("вызов") ||
+      lowerMessage.includes("приехать") ||
+      lowerMessage.includes("установить") ||
+      lowerMessage.includes("ремонт") ||
+      (lowerMessage.includes("телефон") || lowerMessage.includes("+7") || lowerMessage.match(/\d{3}-\d{2}-\d{2}/))) {
+    
+    // Извлекаем контактную информацию из сообщений
+    const allMessages = chatHistory.filter(msg => msg.isUser).map(msg => msg.message).join(" ") + " " + message;
+    
+    // Простое извлечение данных из сообщений
+    const phoneMatch = allMessages.match(/(?:\+7|8)[\s-]?\(?\d{3}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}/);
+    const emailMatch = allMessages.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+    const nameMatch = allMessages.match(/(?:меня зовут|имя|называть)\s+([а-яё]+)/i);
+    
+    let name = "Клиент из чата";
+    let phone = "";
+    let email = "";
+    
+    if (nameMatch) name = nameMatch[1];
+    if (phoneMatch) phone = phoneMatch[0];
+    if (emailMatch) email = emailMatch[0];
+    
+    // Если есть минимальная контактная информация, создаем заявку
+    if (phone || email) {
+      try {
+        const ticket = await storage.createTicket({
+          name: name,
+          email: email || "не указан",
+          phone: phone || null,
+          subject: "Заявка из чата",
+          message: `Заявка создана через AI-чат (сессия: ${sessionId})\n\nСообщения клиента:\n${allMessages}`
+        });
+        
+        return {
+          message: `Отлично! Я создал заявку №${ticket.id.substring(0, 8)} с вашими данными:\n• Имя: ${name}\n• Телефон: ${phone || 'не указан'}\n• Email: ${email || 'не указан'}\n\nНаш специалист свяжется с вами в ближайшее время. Спасибо за обращение!`,
+          ticketCreated: true
+        };
+      } catch (error) {
+        console.error("Error creating ticket:", error);
+      }
+    } else {
+      // Просим предоставить контактные данные
+      return {
+        message: `Конечно! Я помогу вам оставить заявку на наши услуги. Для этого мне нужны ваши контактные данные:\n\n• Ваше имя\n• Номер телефона\n• Email (если есть)\n• Описание проблемы или услуги\n\nНапример: "Меня зовут Иван, телефон +7 (495) 123-45-67, нужно установить домофон"`
+      };
+    }
+  }
+  
+  // Обычный AI ответ через GigaChat
+  try {
+    const gigaChatResponse = await getGigaChatResponse(message);
+    return { message: gigaChatResponse };
+  } catch (error) {
+    return { message: "Спасибо за обращение! Для получения помощи свяжитесь с нашими специалистами: телефон +7 (495) 123-45-67, email info@domofonservice.ru" };
+  }
 }
 
 async function getGigaChatResponse(message: string): Promise<string> {
