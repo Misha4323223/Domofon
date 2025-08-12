@@ -1,0 +1,167 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { insertTicketSchema, insertChatMessageSchema } from "@shared/schema";
+import { z } from "zod";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Ticket routes
+  app.post("/api/tickets", async (req, res) => {
+    try {
+      const ticketData = insertTicketSchema.parse(req.body);
+      const ticket = await storage.createTicket(ticketData);
+      res.json(ticket);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid ticket data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to create ticket" });
+      }
+    }
+  });
+
+  app.get("/api/tickets", async (req, res) => {
+    try {
+      const tickets = await storage.getTickets();
+      res.json(tickets);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch tickets" });
+    }
+  });
+
+  // Chat routes
+  app.post("/api/chat", async (req, res) => {
+    try {
+      const { sessionId, message } = req.body;
+      
+      if (!sessionId || !message) {
+        return res.status(400).json({ message: "Session ID and message are required" });
+      }
+
+      // Save user message
+      await storage.createChatMessage({
+        sessionId,
+        message,
+        isUser: true
+      });
+
+      // Get GigaChat API response
+      const gigaChatResponse = await getGigaChatResponse(message);
+      
+      // Save AI response
+      await storage.createChatMessage({
+        sessionId,
+        message: gigaChatResponse,
+        isUser: false
+      });
+
+      res.json({ response: gigaChatResponse });
+    } catch (error) {
+      console.error("Chat API error:", error);
+      res.status(500).json({ message: "Failed to process chat message" });
+    }
+  });
+
+  app.get("/api/chat/:sessionId", async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      const messages = await storage.getChatMessages(sessionId);
+      res.json(messages);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch chat messages" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
+
+async function getGigaChatResponse(message: string): Promise<string> {
+  const apiKey = process.env.GIGACHAT_API_KEY || process.env.GIGACHAT_KEY || "";
+  
+  if (!apiKey) {
+    return "Извините, сервис временно недоступен. Пожалуйста, свяжитесь с нами по телефону +7 (495) 123-45-67.";
+  }
+
+  try {
+    // First, get access token
+    const authResponse = await fetch("https://ngw.devices.sberbank.ru:9443/api/v2/oauth", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Accept": "application/json",
+        "RqUID": crypto.randomUUID(),
+        "Authorization": `Basic ${apiKey}`
+      },
+      body: "scope=GIGACHAT_API_PERS"
+    });
+
+    if (!authResponse.ok) {
+      throw new Error("Failed to get access token");
+    }
+
+    const authData = await authResponse.json();
+    const accessToken = authData.access_token;
+
+    // Create chat completion
+    const chatResponse = await fetch("https://gigachat.devices.sberbank.ru/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "Authorization": `Bearer ${accessToken}`
+      },
+      body: JSON.stringify({
+        model: "GigaChat",
+        messages: [
+          {
+            role: "system",
+            content: `Вы - AI-помощник компании "Домофонная Служба". 
+            Компания занимается установкой, обслуживанием и ремонтом домофонных систем.
+            Услуги: установка и монтаж домофонов, техническое обслуживание, круглосуточная поддержка.
+            Контакты: телефон +7 (495) 123-45-67, email info@domofonservice.ru, адрес г. Москва, ул. Примерная, д. 15.
+            Отвечайте профессионально и дружелюбно. Предлагайте связаться с специалистами для решения сложных вопросов.
+            Если клиент хочет оставить заявку, объясните что он может сделать это через чат или позвонить.`
+          },
+          {
+            role: "user",
+            content: message
+          }
+        ],
+        max_tokens: 512,
+        temperature: 0.7
+      })
+    });
+
+    if (!chatResponse.ok) {
+      throw new Error("Failed to get chat response");
+    }
+
+    const chatData = await chatResponse.json();
+    return chatData.choices[0]?.message?.content || "Извините, не удалось обработать ваш запрос. Пожалуйста, свяжитесь с нами напрямую.";
+
+  } catch (error) {
+    console.error("GigaChat API error:", error);
+    
+    // Fallback responses based on message content
+    const lowerMessage = message.toLowerCase();
+    
+    if (lowerMessage.includes("установ") || lowerMessage.includes("монтаж")) {
+      return "Мы выполняем профессиональную установку домофонных систем любой сложности. Наши специалисты работают с современным оборудованием ведущих производителей. Для расчета стоимости и записи на установку свяжитесь с нами по телефону +7 (495) 123-45-67.";
+    }
+    
+    if (lowerMessage.includes("ремонт") || lowerMessage.includes("сломал") || lowerMessage.includes("не работает")) {
+      return "Наша служба обеспечивает быстрый ремонт домофонных систем. Выезд специалиста возможен в течение 2 часов. Для экстренного ремонта звоните +7 (495) 123-45-67 - мы работаем круглосуточно.";
+    }
+    
+    if (lowerMessage.includes("цена") || lowerMessage.includes("стоимость") || lowerMessage.includes("сколько")) {
+      return "Стоимость услуг зависит от типа работ и оборудования. Мы предлагаем прозрачные цены без скрытых платежей. Для точного расчета свяжитесь с нашим специалистом по телефону +7 (495) 123-45-67 или напишите на info@domofonservice.ru.";
+    }
+    
+    if (lowerMessage.includes("заявк") || lowerMessage.includes("заказ")) {
+      return "Для подачи заявки укажите ваши контактные данные, адрес и описание требуемых работ. Также вы можете позвонить нам по телефону +7 (495) 123-45-67 или написать на email info@domofonservice.ru.";
+    }
+    
+    return "Спасибо за обращение! Для получения подробной консультации свяжитесь с нашими специалистами: телефон +7 (495) 123-45-67, email info@domofonservice.ru. Мы работаем круглосуточно и готовы помочь с любыми вопросами по домофонным системам.";
+  }
+}
