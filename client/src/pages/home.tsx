@@ -48,6 +48,13 @@ export default function Home() {
               >
                 Контакты
               </button>
+              <a 
+                href="/admin" 
+                className="text-slate-700 hover:text-primary transition-colors font-medium bg-slate-100 px-3 py-1 rounded-md text-sm"
+                data-testid="nav-admin"
+              >
+                Админ панель
+              </a>
             </nav>
             <button className="md:hidden p-2 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-100" data-testid="mobile-menu">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
