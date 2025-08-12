@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Phone, Mail, MapPin, Wrench, Cog, Headset, Award, Users, Clock, Shield, CheckCircle } from "lucide-react";
@@ -5,6 +7,8 @@ import { ChatWidget } from "../components/chat-widget";
 import { TicketForm } from "@/components/ticket-form";
 
 export default function Home() {
+  const [showTicketForm, setShowTicketForm] = useState(false);
+
   const scrollToSection = (sectionId: string) => {
     const element = document.getElementById(sectionId);
     if (element) {
@@ -27,6 +31,7 @@ export default function Home() {
                 <p className="text-xs text-slate-600">Профессиональные решения</p>
               </div>
             </div>
+
             <nav className="hidden md:flex space-x-8">
               <button 
                 onClick={() => scrollToSection('services')} 
@@ -49,14 +54,32 @@ export default function Home() {
               >
                 Контакты
               </button>
-              <a 
-                href="/admin" 
-                className="text-slate-700 hover:text-primary transition-colors font-medium bg-slate-100 px-3 py-1 rounded-md text-sm"
-                data-testid="nav-admin"
-              >
-                Админ панель
-              </a>
+              <Link to="/admin">
+                <Button variant="outline" className="mr-2">
+                  Админ панель
+                </Button>
+              </Link>
             </nav>
+            
+            <div className="flex items-center space-x-4">
+              <div className="hidden md:flex items-center space-x-6 text-sm">
+                <a href="tel:+74951234567" className="flex items-center text-slate-600 hover:text-primary transition-colors">
+                  <Phone className="w-4 h-4 mr-2" />
+                  +7 (495) 123-45-67
+                </a>
+                <a href="mailto:info@domofonservice.ru" className="flex items-center text-slate-600 hover:text-primary transition-colors">
+                  <Mail className="w-4 h-4 mr-2" />
+                  info@domofonservice.ru
+                </a>
+              </div>
+
+              <Button 
+                onClick={() => setShowTicketForm(true)}
+                className="bg-accent hover:bg-green-600 text-white"
+              >
+                Оставить заявку
+              </Button>
+            </div>
             <button className="md:hidden p-2 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-100" data-testid="mobile-menu">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
@@ -137,7 +160,7 @@ export default function Home() {
               Полный спектр услуг по установке, настройке и обслуживанию домофонных систем
             </p>
           </div>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             <Card className="bg-slate-50 hover:shadow-lg transition-shadow border border-slate-200">
               <CardContent className="p-8">
@@ -323,13 +346,13 @@ export default function Home() {
               Готовы обсудить ваш проект или ответить на любые вопросы
             </p>
           </div>
-          
+
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-16">
             {/* Форма заявки */}
             <div>
               <TicketForm />
             </div>
-            
+
             {/* Контактная информация */}
             <div className="space-y-8">
               <Card className="bg-slate-50">
@@ -422,7 +445,7 @@ export default function Home() {
                 Надежный партнер в области домофонных систем и контроля доступа
               </p>
             </div>
-            
+
             <div>
               <h6 className="text-lg font-semibold mb-4">Услуги</h6>
               <ul className="space-y-2 text-slate-400">
@@ -432,7 +455,7 @@ export default function Home() {
                 <li>Консультации</li>
               </ul>
             </div>
-            
+
             <div>
               <h6 className="text-lg font-semibold mb-4">Контакты</h6>
               <div className="space-y-2 text-slate-400">
@@ -442,13 +465,14 @@ export default function Home() {
               </div>
             </div>
           </div>
-          
+
           <div className="border-t border-slate-800 mt-8 pt-8 text-center text-slate-400">
             <p>&copy; 2024 Домофонная Служба. Все права защищены.</p>
           </div>
         </div>
       </footer>
 
+      {showTicketForm && <TicketForm />}
       <ChatWidget />
     </div>
   );
